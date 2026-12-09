@@ -1,0 +1,199 @@
+{
+  "exportedAt": "2026-12-09T06:57:06.378Z",
+  "environment": {
+    "paypal": {
+      "mode": "simulated",
+      "label": "Simulated payments",
+      "detail": "PayPal sandbox credentials are not set. Payments use Harbor's built-in simulated checkout.",
+      "configured": false
+    },
+    "email": {
+      "mode": "ethereal",
+      "label": "Ethereal test SMTP",
+      "detail": "Email is sent to an Ethereal Email test SMTP inbox. No message reaches a real recipient; each send returns a preview URL.",
+      "configured": true
+    },
+    "payments": 1
+  },
+  "events": [
+    {
+      "id": "evt_a4481bfd6d4044ec95af1afe",
+      "provider": "ethereal",
+      "eventType": "email.sent",
+      "direction": "outbound",
+      "status": "succeeded",
+      "externalId": "<8e48d304-b0cb-1701-f62e-5ba2c3511620@harbor.test>",
+      "summary": "Sent \"Payment received for HRB-2026-1042\" to Ethereal test inbox",
+      "policyId": "pol_brightleaf",
+      "paymentId": null,
+      "createdAt": "2026-12-09T06:34:23.838Z",
+      "payload": {
+        "template": "payment_received",
+        "messageId": "<8e48d304-b0cb-1701-f62e-5ba2c3511620@harbor.test>",
+        "previewUrl": "https://ethereal.email/message/axj2baF0v4dcgtQmaxj2cMtEX3gcjBKsAAAAATfhl93VyUnWjZ7ojdAbgCo",
+        "deliveredTo": "maria@brightleaf.test"
+      }
+    },
+    {
+      "id": "evt_764872d52b6d468981f9de9c",
+      "provider": "demo",
+      "eventType": "payment.succeeded",
+      "direction": "outbound",
+      "status": "simulated",
+      "externalId": "demo_pi_pay_b329aa33f8cf4a74a16ce222",
+      "summary": "Payment of $23.02 succeeded via simulated checkout",
+      "policyId": "pol_brightleaf",
+      "paymentId": "pay_b329aa33f8cf4a74a16ce222",
+      "createdAt": "2026-12-09T06:34:19.527Z",
+      "payload": {
+        "paymentId": "pay_b329aa33f8cf4a74a16ce222",
+        "amountCents": 2302,
+        "source": "simulated checkout"
+      }
+    },
+    {
+      "id": "evt_d3dd8490c82c47469a523edb",
+      "provider": "demo",
+      "eventType": "checkout.simulated.created",
+      "direction": "outbound",
+      "status": "simulated",
+      "externalId": "pay_b329aa33f8cf4a74a16ce222",
+      "summary": "Started simulated checkout for $23.02",
+      "policyId": "pol_brightleaf",
+      "paymentId": "pay_b329aa33f8cf4a74a16ce222",
+      "createdAt": "2026-12-09T06:33:50.267Z",
+      "payload": {
+        "paymentId": "pay_b329aa33f8cf4a74a16ce222",
+        "amountCents": 2302,
+        "mode": "simulated"
+      }
+    },
+    {
+      "id": "evt_seed_resend_correct",
+      "provider": "demo",
+      "eventType": "email.simulated",
+      "direction": "outbound",
+      "status": "simulated",
+      "externalId": "eml_bright_correct",
+      "summary": "Seeded correction email for maria@brightleaf.test",
+      "policyId": "pol_brightleaf",
+      "paymentId": null,
+      "createdAt": "2026-12-08T09:41:00.000Z",
+      "payload": {
+        "seeded": true,
+        "template": "correction"
+      }
+    },
+    {
+      "id": "evt_seed_demo_cyber",
+      "provider": "demo",
+      "eventType": "payment.succeeded",
+      "direction": "outbound",
+      "status": "simulated",
+      "externalId": "demo_pi_bf_cyber",
+      "summary": "Seeded payment $844.93 for HRB-2026-1042",
+      "policyId": "pol_brightleaf",
+      "paymentId": "pay_bright_cyber",
+      "createdAt": "2026-11-17T14:27:00.000Z",
+      "payload": {
+        "seeded": true,
+        "policyNumber": "HRB-2026-1042"
+      }
+    },
+    {
+      "id": "evt_seed_demo_base",
+      "provider": "demo",
+      "eventType": "payment.succeeded",
+      "direction": "outbound",
+      "status": "simulated",
+      "externalId": "demo_pi_bf_base",
+      "summary": "Seeded payment $4,830.00 for HRB-2026-1042",
+      "policyId": "pol_brightleaf",
+      "paymentId": "pay_bright_base",
+      "createdAt": "2026-08-01T16:04:00.000Z",
+      "payload": {
+        "seeded": true,
+        "policyNumber": "HRB-2026-1042"
+      }
+    }
+  ],
+  "emails": [
+    {
+      "id": "eml_03a7ae9a4b694038a7beecb7",
+      "to": "maria@brightleaf.test",
+      "subject": "Payment received for HRB-2026-1042",
+      "template": "payment_received",
+      "status": "sent",
+      "provider": "ethereal",
+      "providerRef": "https://ethereal.email/message/axj2baF0v4dcgtQmaxj2cMtEX3gcjBKsAAAAATfhl93VyUnWjZ7ojdAbgCo",
+      "sentAt": "2026-12-09T06:34:23.841Z",
+      "error": null
+    },
+    {
+      "id": "eml_bright_correct",
+      "to": "maria@brightleaf.test",
+      "subject": "A correction was made to your cyber liability coverage",
+      "template": "correction",
+      "status": "simulated",
+      "provider": "demo",
+      "providerRef": null,
+      "sentAt": "2026-12-08T09:41:00.000Z",
+      "error": null
+    },
+    {
+      "id": "eml_redwood_request",
+      "to": "dana@redwoodlandscape.test",
+      "subject": "Payment due for policy HRB-2026-1051",
+      "template": "payment_request",
+      "status": "simulated",
+      "provider": "demo",
+      "providerRef": null,
+      "sentAt": "2026-12-06T21:16:00.000Z",
+      "error": null
+    },
+    {
+      "id": "eml_bright_cyber",
+      "to": "maria@brightleaf.test",
+      "subject": "Cyber liability coverage added to HRB-2026-1042",
+      "template": "endorsement_added",
+      "status": "simulated",
+      "provider": "demo",
+      "providerRef": null,
+      "sentAt": "2026-11-17T14:28:00.000Z",
+      "error": null
+    },
+    {
+      "id": "eml_atlas_cancel",
+      "to": "priya@atlasmetalworks.test",
+      "subject": "Policy HRB-2025-0987 cancelled — refund issued",
+      "template": "cancellation_refund",
+      "status": "simulated",
+      "provider": "demo",
+      "providerRef": null,
+      "sentAt": "2026-11-03T15:11:00.000Z",
+      "error": null
+    },
+    {
+      "id": "eml_bright_issue",
+      "to": "maria@brightleaf.test",
+      "subject": "Your general liability policy is active",
+      "template": "policy_issued",
+      "status": "simulated",
+      "provider": "demo",
+      "providerRef": null,
+      "sentAt": "2026-08-01T16:06:00.000Z",
+      "error": null
+    },
+    {
+      "id": "eml_juniper_issue",
+      "to": "noah@juniperdesign.test",
+      "subject": "Your general liability policy is active",
+      "template": "policy_issued",
+      "status": "simulated",
+      "provider": "demo",
+      "providerRef": null,
+      "sentAt": "2026-03-01T17:09:00.000Z",
+      "error": null
+    }
+  ]
+}

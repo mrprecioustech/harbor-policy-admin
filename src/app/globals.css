@@ -1,26 +1,145 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-fraunces), Georgia, serif;
+
+  --color-paper: #f3efe6;
+  --color-paper-2: #fbf9f4;
+  --color-ink: #15221e;
+  --color-muted: #68736d;
+  --color-line: #e1dccf;
+  --color-line-strong: #cfc8b7;
+  --color-pine: #0d3b31;
+  --color-pine-600: #17594b;
+  --color-pine-500: #256f5e;
+  --color-pine-100: #dfeae4;
+  --color-pine-50: #eef4f0;
+  --color-amber: #c97c1e;
+  --color-amber-600: #ab6514;
+  --color-amber-100: #f7e6c9;
+  --color-danger: #ac3f37;
+  --color-danger-100: #f6e1de;
+  --color-success: #2c7556;
+  --color-success-100: #dcece2;
+  --color-blue: #35627a;
+  --color-blue-100: #e1ebf1;
+  --color-sand: #ece5d7;
+
+  --shadow-card: 0 1px 2px rgba(21, 34, 30, 0.04), 0 12px 32px -24px rgba(21, 34, 30, 0.35);
+  --shadow-float: 0 20px 60px -25px rgba(13, 59, 49, 0.45);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+* {
+  border-color: var(--color-line);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background: var(--color-paper);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-feature-settings: "cv11", "ss01";
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--color-amber-100);
+  color: var(--color-ink);
+}
+
+h1,
+h2,
+h3,
+.font-serif {
+  font-family: var(--font-serif);
+  letter-spacing: -0.025em;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  outline-offset: 3px;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--color-pine-500);
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-line bg-paper-2 shadow-card;
+  }
+
+  .label {
+    @apply mb-1.5 block text-[12px] font-semibold uppercase tracking-[0.08em] text-muted;
+  }
+
+  .input {
+    @apply w-full rounded-xl border border-line-strong bg-white px-3.5 py-2.5 text-[15px] text-ink shadow-[0_1px_0_rgba(21,34,30,0.03)] placeholder:text-muted/60 focus:border-pine-500 focus:ring-2 focus:ring-pine-100 focus:outline-none;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-[14px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-pine px-4 py-2.5 text-[14px] font-semibold text-white transition-colors hover:bg-pine-600 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-amber {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-amber px-4 py-2.5 text-[14px] font-semibold text-white transition-colors hover:bg-amber-600 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-line-strong bg-white px-4 py-2.5 text-[14px] font-semibold text-ink transition-colors hover:bg-paper disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-[14px] font-semibold text-pine transition-colors hover:bg-pine-50 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-danger {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-danger px-4 py-2.5 text-[14px] font-semibold text-white transition-colors hover:bg-[#94332c] disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.06em];
+  }
+
+  .table-head {
+    @apply text-left text-[11px] font-semibold uppercase tracking-[0.09em] text-muted;
+  }
+
+  .mono {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .prose-trial p {
+    @apply text-[15px] leading-7 text-muted;
+  }
+
+  .prose-trial li {
+    @apply text-[15px] leading-7 text-muted;
+  }
+}
+
+/* Subtle paper grain on the marketing panel */
+.grain {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.12) 0.6px, transparent 0.6px);
+  background-size: 5px 5px;
+}
+
+.scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line-strong) transparent;
 }

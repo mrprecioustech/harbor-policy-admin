@@ -82,9 +82,9 @@ export function SimulatedCheckout({
               <span className="mono font-semibold text-ink">{formatMoney(amountCents)}</span>
             </div>
             <div className="mt-3 border-t border-line pt-3 text-[10.5px] leading-4 text-muted">
-              This page stands in for PayPal Checkout when PayPal sandbox credentials are not configured. Add
-              <code className="mx-1 rounded bg-white px-1 py-0.5 font-mono text-[10px]">PAYPAL_CLIENT_ID=… + PAYPAL_CLIENT_SECRET=…</code>
-              to use the real PayPal sandbox.
+              This page stands in for Flutterwave Checkout when Flutterwave sandbox credentials are not configured. Add
+              <code className="mx-1 rounded bg-white px-1 py-0.5 font-mono text-[10px]">FLUTTERWAVE_SECRET_KEY=FLWSECK_TEST-…</code>
+              to use the real Flutterwave sandbox.
             </div>
           </div>
           <ul className="mt-6 space-y-2 text-[11px] text-muted">

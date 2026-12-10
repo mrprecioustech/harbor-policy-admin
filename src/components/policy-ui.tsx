@@ -487,7 +487,7 @@ export function PaymentHistory({
                 <div>
                   <div className="text-[12.5px] font-semibold text-ink">
                     {formatMoney(payment.amountCents)} ·{" "}
-                    {payment.provider === "paypal" ? "PayPal sandbox" : payment.provider === "demo" ? "Demo" : payment.provider}
+                    {payment.provider === "flutterwave" ? "Flutterwave sandbox" : payment.provider === "demo" ? "Demo" : payment.provider}
                   </div>
                   <div className="mt-0.5 text-[10.5px] text-muted">
                     {payment.status === "succeeded"
@@ -552,7 +552,7 @@ export function RefundHistory({
                 Refund {formatMoney(refund.amountCents)}
               </div>
               <div className="mt-0.5 text-[10.5px] text-muted">
-                {refund.provider === "paypal" ? "PayPal sandbox refund" : "Demo refund"} ·{" "}
+                {refund.provider === "flutterwave" ? "Flutterwave sandbox refund" : "Demo refund"} ·{" "}
                 {refund.completedAt ? formatDateTime(refund.completedAt) : formatDateTime(refund.createdAt)}
               </div>
               <div className="mt-1 text-[10.5px] leading-4 text-muted/75">{refund.reason}</div>

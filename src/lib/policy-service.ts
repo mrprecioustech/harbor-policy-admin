@@ -27,12 +27,11 @@ import { formatMoney } from "./money";
 import { newId, nowISO } from "./ids";
 import { sendPolicyEmail } from "./email";
 import {
-  capturePaypalOrder,
-  createPaypalCheckout,
-  createPaypalRefund,
-  getPaypalOrder,
-  getPaypalStatus,
+  createFlutterwaveCheckout,
+  createFlutterwaveRefund,
+  getFlutterwaveStatus,
   logIntegrationEvent,
+  verifyFlutterwaveTransaction,
 } from "./integrations";
 
 type PolicyRow = typeof policies.$inferSelect;
@@ -64,7 +63,7 @@ export type ChargeView = ChargeRow & {
 
 export type PaymentView = PaymentRow & {
   appliedTo: Array<{ chargeId: string; description: string; amountCents: number }>;
-  isPaypal: boolean;
+  isFlutterwave: boolean;
 };
 
 export type RefundView = RefundRow & {
@@ -265,7 +264,7 @@ export async function getPolicyDetail(policyId: string): Promise<PolicyDetail | 
   const paymentViews: PaymentView[] = paymentRows.map((payment) => ({
     ...payment,
     appliedTo: appliedByPayment.get(payment.id) ?? [],
-    isPaypal: payment.provider === "paypal",
+    isFlutterwave: payment.provider === "flutterwave",
   }));
 
   const refundViews: RefundView[] = refundRows.map((refund) => ({
@@ -323,7 +322,7 @@ export function buildStatement(
       at: payment.completedAt ?? payment.createdAt,
       type: "payment",
       description: payment.description,
-      detail: payment.provider === "paypal" ? "PayPal sandbox payment" : "Demo payment",
+      detail: payment.provider === "flutterwave" ? "Flutterwave sandbox payment" : "Demo payment",
       chargeCents: null,
       paymentCents: payment.amountCents,
       refundCents: null,
@@ -343,7 +342,7 @@ export function buildStatement(
       at: refund.completedAt ?? refund.createdAt,
       type: "refund",
       description: `Refund — ${refund.reason}`,
-      detail: refund.provider === "paypal" ? "PayPal sandbox refund" : "Demo refund",
+      detail: refund.provider === "flutterwave" ? "Flutterwave sandbox refund" : "Demo refund",
       chargeCents: null,
       paymentCents: null,
       refundCents: refund.amountCents,
@@ -1122,7 +1121,7 @@ export async function createPayment(input: {
     throw new Error("There is no amount due on this policy.");
   }
 
-  const status = getPaypalStatus();
+  const status = getFlutterwaveStatus();
   const paymentId = newId("pay");
   const createdAt = nowISO();
   const amountCents = detail.statement.balanceDueCents;
@@ -1133,7 +1132,7 @@ export async function createPayment(input: {
     policyId: detail.policy.id,
     amountCents,
     status: "pending",
-    provider: status.mode === "paypal" ? "paypal" : "demo",
+    provider: status.mode === "flutterwave" ? "flutterwave" : "demo",
     providerRef: null,
     providerPaymentIntent: null,
     checkoutUrl: null,
@@ -1145,23 +1144,24 @@ export async function createPayment(input: {
     createdAt,
   });
 
-  if (status.mode === "paypal") {
+  if (status.mode === "flutterwave") {
     try {
-      const session = await createPaypalCheckout({
+      const session = await createFlutterwaveCheckout({
         paymentId,
         policyId: detail.policy.id,
         policyNumber: detail.policy.policyNumber,
         amountCents,
         description: `General liability premium — ${detail.policy.policyNumber}`,
         customerEmail: detail.customer.email,
+        customerName: detail.customer.contactName,
         origin: input.origin,
       });
       await db
         .update(payments)
-        .set({ providerRef: session.orderId, checkoutUrl: session.url })
+        .set({ providerRef: session.reference, checkoutUrl: session.url })
         .where(eq(payments.id, paymentId));
     } catch (error) {
-      const message = error instanceof Error ? error.message : "PayPal Checkout failed.";
+      const message = error instanceof Error ? error.message : "Flutterwave Checkout failed.";
       await db
         .update(payments)
         .set({ status: "failed", failureMessage: message, completedAt: nowISO() })
@@ -1210,10 +1210,10 @@ async function completePayment(
   await applyPaymentToCharges(payment.policyId, payment.id, payment.amountCents);
 
   await logIntegrationEvent({
-    provider: payment.provider === "paypal" ? "paypal" : "demo",
+    provider: payment.provider === "flutterwave" ? "flutterwave" : "demo",
     eventType: "payment.succeeded",
     direction: "outbound",
-    status: payment.provider === "paypal" ? "succeeded" : "simulated",
+    status: payment.provider === "flutterwave" ? "succeeded" : "simulated",
     externalId: details.paymentIntent ?? payment.providerRef ?? payment.id,
     summary: `Payment of ${formatMoney(payment.amountCents)} succeeded via ${details.source}`,
     payload: {
@@ -1238,7 +1238,7 @@ async function completePayment(
       rows: [
         ["Payment", formatMoney(payment.amountCents)],
         ["Date", formatDate(completedAt.slice(0, 10))],
-        ["Method", payment.provider === "paypal" ? "PayPal Sandbox" : "Simulated test card"],
+        ["Method", payment.provider === "flutterwave" ? "Flutterwave sandbox card" : "Simulated test card"],
         ["Reference", payment.id],
       ],
     });
@@ -1290,58 +1290,57 @@ export async function syncPayment(paymentId: string): Promise<PaymentRow | null>
   const db = await getDb();
   const [payment] = await db.select().from(payments).where(eq(payments.id, paymentId)).limit(1);
   if (!payment) return null;
-  if (payment.provider !== "paypal" || payment.status !== "pending" || !payment.providerRef) {
+  if (
+    payment.provider !== "flutterwave" ||
+    payment.status !== "pending" ||
+    !payment.providerRef
+  ) {
     return payment;
   }
 
-  let order = await getPaypalOrder(payment.providerRef);
-  if (order.status === "APPROVED") {
-    order = await capturePaypalOrder(payment.providerRef);
-  }
-
+  const transaction = await verifyFlutterwaveTransaction(payment.providerRef);
   await logIntegrationEvent({
-    provider: "paypal",
-    eventType: "order.verified",
+    provider: "flutterwave",
+    eventType: "transaction.verified",
     direction: "inbound",
-    status: order.status,
-    externalId: order.captureId ?? order.orderId,
-    summary: `Checked PayPal order ${order.orderId} (${order.status})`,
+    status: transaction.status,
+    externalId: transaction.transactionId ?? transaction.reference,
+    summary: `Verified Flutterwave transaction ${transaction.reference} (${transaction.status})`,
     payload: {
-      orderId: order.orderId,
-      status: order.status,
-      captureId: order.captureId,
-      captureStatus: order.captureStatus,
-      amountCents: order.amountCents,
-      currency: order.currency,
-      environment: "sandbox",
+      txRef: transaction.reference,
+      status: transaction.status,
+      amountCents: transaction.amountCents,
+      currency: transaction.currency,
+      transactionId: transaction.transactionId,
+      flwRef: transaction.flwRef,
     },
     policyId: payment.policyId,
     paymentId: payment.id,
   });
 
-  if (order.captured && order.captureId) {
-    if (order.amountCents !== payment.amountCents || order.currency !== "USD") {
+  if (transaction.status === "successful" || transaction.status === "success") {
+    if (transaction.amountCents !== payment.amountCents || transaction.currency !== "USD") {
       await db
         .update(payments)
         .set({
           status: "failed",
-          failureMessage: `PayPal returned ${order.amountCents ?? 0} ${order.currency ?? "unknown"}; expected ${payment.amountCents} USD.`,
+          failureMessage: `Flutterwave returned ${transaction.amountCents} ${transaction.currency}; expected ${payment.amountCents} USD.`,
           completedAt: nowISO(),
         })
         .where(eq(payments.id, payment.id));
     } else {
       await completePayment(payment.id, {
-        providerRef: order.orderId,
-        paymentIntent: order.captureId,
-        source: "PayPal capture",
+        providerRef: transaction.reference,
+        paymentIntent: transaction.transactionId,
+        source: "Flutterwave verify",
       });
     }
-  } else if (order.status === "VOIDED") {
+  } else if (["failed", "cancelled", "canceled"].includes(transaction.status)) {
     await db
       .update(payments)
       .set({
         status: "failed",
-        failureMessage: "PayPal order was voided before capture.",
+        failureMessage: `Flutterwave transaction ${transaction.status}.`,
         completedAt: nowISO(),
       })
       .where(eq(payments.id, payment.id));
@@ -1351,10 +1350,10 @@ export async function syncPayment(paymentId: string): Promise<PaymentRow | null>
   return updated;
 }
 
-export async function completePaypalPaymentFromWebhook(input: {
+export async function completeFlutterwavePaymentFromWebhook(input: {
   paymentId?: string | null;
-  orderId: string;
-  captureId?: string | null;
+  txRef: string;
+  transactionId?: string | null;
   amountCents?: number | null;
   currency?: string | null;
   eventType: string;
@@ -1368,7 +1367,7 @@ export async function completePaypalPaymentFromWebhook(input: {
     [payment] = await db
       .select()
       .from(payments)
-      .where(eq(payments.providerRef, input.orderId))
+      .where(eq(payments.providerRef, input.txRef))
       .limit(1);
   }
   if (!payment) return;
@@ -1380,16 +1379,16 @@ export async function completePaypalPaymentFromWebhook(input: {
       .update(payments)
       .set({
         status: "failed",
-        failureMessage: `PayPal returned ${input.amountCents} ${input.currency ?? "unknown"}; expected ${payment.amountCents} USD.`,
+        failureMessage: `Flutterwave returned ${input.amountCents} ${input.currency ?? "unknown"}; expected ${payment.amountCents} USD.`,
         completedAt: nowISO(),
       })
       .where(eq(payments.id, payment.id));
     return;
   }
   await completePayment(payment.id, {
-    providerRef: input.orderId,
-    paymentIntent: input.captureId ?? null,
-    source: `PayPal webhook ${input.eventType}`,
+    providerRef: input.txRef,
+    paymentIntent: input.transactionId ?? null,
+    source: `Flutterwave webhook ${input.eventType}`,
   });
 }
 
@@ -1415,12 +1414,12 @@ export async function createRefundForPolicy(input: {
   const amountCents = detail.statement.creditCents;
   const cancellationTxn = detail.transactions.find((txn) => txn.type === "cancellation");
   const createdAt = nowISO();
-  const paypalStatus = getPaypalStatus();
+  const flutterwaveStatus = getFlutterwaveStatus();
   const successfulPayments = detail.payments.filter(
     (payment) => payment.status === "succeeded" && payment.amountCents > 0,
   );
-  const paypalPayments = successfulPayments.filter(
-    (payment) => payment.provider === "paypal" && payment.providerPaymentIntent,
+  const flutterwavePayments = successfulPayments.filter(
+    (payment) => payment.provider === "flutterwave" && payment.providerPaymentIntent,
   );
 
   await db.insert(refunds).values({
@@ -1429,7 +1428,7 @@ export async function createRefundForPolicy(input: {
     transactionId: cancellationTxn?.id ?? null,
     amountCents,
     status: "pending",
-    provider: paypalStatus.mode === "paypal" && paypalPayments.length > 0 ? "paypal" : "demo",
+    provider: flutterwaveStatus.mode === "flutterwave" && flutterwavePayments.length > 0 ? "flutterwave" : "demo",
     providerRef: null,
     reason: `Pro-rata refund for cancellation effective ${formatDate(
       detail.policy.cancellationDate ?? todayISO(),
@@ -1439,16 +1438,16 @@ export async function createRefundForPolicy(input: {
     createdAt,
   });
 
-  if (paypalStatus.mode === "paypal" && paypalPayments.length > 0) {
+  if (flutterwaveStatus.mode === "flutterwave" && flutterwavePayments.length > 0) {
     let remaining = amountCents;
     const providerRefs: string[] = [];
     const statuses: Array<"pending" | "succeeded" | "failed"> = [];
     try {
-      for (const payment of paypalPayments) {
+      for (const payment of flutterwavePayments) {
         if (remaining <= 0) break;
         const refundable = Math.min(remaining, payment.amountCents);
-        const result = await createPaypalRefund({
-          captureId: payment.providerPaymentIntent!,
+        const result = await createFlutterwaveRefund({
+          transactionId: payment.providerPaymentIntent!,
           amountCents: refundable,
           policyId: detail.policy.id,
           paymentId: payment.id,
@@ -1459,10 +1458,10 @@ export async function createRefundForPolicy(input: {
         statuses.push(result.status);
         remaining -= refundable;
         if (result.status === "failed") {
-          throw new Error(`PayPal refund ${result.id} returned ${result.rawStatus}.`);
+          throw new Error(`Flutterwave refund ${result.id} returned ${result.rawStatus}.`);
         }
       }
-      if (remaining > 0) throw new Error("Refund amount exceeds the refundable PayPal payments.");
+      if (remaining > 0) throw new Error("Refund amount exceeds the refundable Flutterwave payments.");
       const hasPending = statuses.includes("pending");
       await db
         .update(refunds)
@@ -1481,7 +1480,7 @@ export async function createRefundForPolicy(input: {
         return pendingRefund;
       }
     } catch (error) {
-      const message = error instanceof Error ? error.message : "PayPal refund failed.";
+      const message = error instanceof Error ? error.message : "Flutterwave refund failed.";
       await db
         .update(refunds)
         .set({
@@ -1526,7 +1525,7 @@ export async function createRefundForPolicy(input: {
     rows: [
       ["Refund", formatMoney(amountCents)],
       ["Policy", detail.policy.policyNumber],
-      ["Method", detail.payments.some((payment) => payment.provider === "paypal") ? "PayPal Sandbox" : "Simulated original payment"],
+      ["Method", detail.payments.some((payment) => payment.provider === "flutterwave") ? "Flutterwave sandbox card" : "Simulated original payment"],
       ["Reference", refundId],
     ],
   });

@@ -15,7 +15,7 @@ import { requireBroker } from "@/lib/auth";
 import { getPolicyDetail } from "@/lib/policy-service";
 import { formatDate, formatDateTime } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
-import { getEmailStatus, getPaypalStatus } from "@/lib/integrations";
+import { getEmailStatus, getFlutterwaveStatus } from "@/lib/integrations";
 import {
   Badge,
   ButtonLink,
@@ -49,7 +49,7 @@ export default async function BrokerPolicyPage({
   if (!detail) notFound();
 
   const { policy, customer, statement } = detail;
-  const paypal = getPaypalStatus();
+  const flutterwave = getFlutterwaveStatus();
   const email = getEmailStatus();
   const paymentsReceivedCents = statement.totalPaymentsCents - statement.totalRefundsCents;
   const latestTxn = detail.transactions[0];
@@ -227,7 +227,7 @@ export default async function BrokerPolicyPage({
             </div>
             <div>
               <div className="mb-3">
-                <SectionHeading title="Provider events" subtitle={paypal.label} />
+                <SectionHeading title="Provider events" subtitle={flutterwave.label} />
               </div>
               <div className="space-y-2">
                 {detail.events.length === 0 && (

@@ -4,7 +4,7 @@ import {
   getIntegrationLog,
   getPolicySummaries,
 } from "@/lib/policy-service";
-import { getEmailStatus, getPaypalStatus } from "@/lib/integrations";
+import { getEmailStatus, getFlutterwaveStatus } from "@/lib/integrations";
 
 export async function GET(request: Request) {
   try {
@@ -15,7 +15,7 @@ export async function GET(request: Request) {
     const payload = {
       exportedAt: new Date().toISOString(),
       environment: {
-        paypal: getPaypalStatus(),
+        flutterwave: getFlutterwaveStatus(),
         email: getEmailStatus(),
         payments: summaries.filter((summary) => summary.pendingCents > 0).length,
       },

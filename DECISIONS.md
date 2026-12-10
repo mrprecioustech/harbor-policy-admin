@@ -56,11 +56,11 @@ balance = charges − succeeded payments + succeeded refunds
 
 ## 2026-12-08 — Sandbox strategy and the Nigeria constraint
 
-**Decision:** Use **PayPal Orders v2 sandbox** for USD payments and refunds, and **Resend** for customer email. Keep a first-class simulated fallback for local development and for reviewers who open the app before credentials are configured.
+**Decision:** Use **Flutterwave v3 test mode** for USD payments and refunds, and either **Resend** or **Ethereal Email** for customer email. Keep a first-class simulated fallback for local development and for reviewers who open the app before credentials are configured.
 
-**Why:** The work trial must run in USD and cannot spend money. Stripe is not available for a Nigerian account. Paystack test mode was evaluated first but its USD currency was rejected for this merchant (“Currency not supported by merchant”); using NGN would have broken the USD ledger and the brief. PayPal’s sandbox is non-Nigerian, USD-native, and has sandbox buyer accounts and capture-based refunds.
+**Why:** The work trial must run in USD and cannot spend money. Stripe is not available for a Nigerian account. Paystack test mode was evaluated first but its USD currency was rejected for this merchant (“Currency not supported by merchant”); using NGN would have broken the USD ledger and the brief. PayPal was wired next, but its developer login was blocked by an OTP delivery error in this environment. The user selected Flutterwave as the fallback; its v3 test mode supports USD and hosted card checkout. The adapter accepts only `FLWSECK_TEST-` keys.
 
-**Assumption:** Reviewer traffic is small, so a hosted PayPal redirect plus capture-on-return is sufficient; webhooks are verified when `PAYPAL_WEBHOOK_ID` is configured. If webhooks are not configured, the return-page capture is still authoritative. The app always uses `api-m.sandbox.paypal.com` and refuses live mode.
+**Assumption:** Reviewer traffic is small, so a hosted Flutterwave redirect plus server-side verification on return is sufficient. A webhook with a user-chosen secret hash is verified when `FLUTTERWAVE_HASH` is configured; the return-page verification remains authoritative. The app refuses live keys by design.
 
 ## 2026-12-08 — Database and deployment
 

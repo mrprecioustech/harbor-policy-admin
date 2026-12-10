@@ -146,7 +146,7 @@ export function LoginForm() {
         <span className="font-semibold text-ink">Demo password:</span>{" "}
         <code className="rounded bg-white px-1.5 py-0.5 font-mono text-[11px] text-pine">trial2026</code>
         <span className="mx-2 text-line-strong">·</span>
-        All data is fictional. Payments run in PayPal sandbox mode or a clearly labeled simulation.
+        All data is fictional. Payments run in Flutterwave sandbox mode or a clearly labeled simulation.
       </div>
     </div>
   );

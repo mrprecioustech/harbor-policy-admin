@@ -72,7 +72,7 @@ export default async function PaymentDetailPage({
 
       {query.status === "success" && payment.status === "pending" && (
         <div className="flex items-center gap-2 rounded-xl border border-amber/25 bg-amber-100/40 px-4 py-2.5 text-[12px] text-amber-600">
-          <Clock3 size={14} /> PayPal returned successfully. We are confirming the transaction now.
+          <Clock3 size={14} /> Flutterwave returned successfully. We are confirming the transaction now.
         </div>
       )}
       {query.status === "success" && payment.status === "succeeded" && (
@@ -138,7 +138,7 @@ export default async function PaymentDetailPage({
         </div>
 
         <div className="divide-y divide-line px-5">
-          <Row label="Provider" value={payment.provider === "paypal" ? "PayPal Sandbox" : payment.provider === "demo" ? "Simulated checkout" : payment.provider} />
+          <Row label="Provider" value={payment.provider === "flutterwave" ? "Flutterwave Sandbox" : payment.provider === "demo" ? "Simulated checkout" : payment.provider} />
           <Row label="Started" value={formatDateTime(payment.createdAt)} />
           <Row
             label={payment.status === "pending" ? "Last checked" : "Completed"}
@@ -174,10 +174,10 @@ export default async function PaymentDetailPage({
           {payment.status === "pending" && !isDemo && payment.checkoutUrl && (
             <>
               <ButtonLink href={payment.checkoutUrl}>
-                <CreditCard size={14} /> Continue PayPal checkout
+                <CreditCard size={14} /> Continue Flutterwave checkout
               </ButtonLink>
               <span className="inline-flex items-center gap-2 text-[11px] text-muted">
-                <RefreshCcw size={13} /> Waiting for PayPal…
+                <RefreshCcw size={13} /> Waiting for Flutterwave…
               </span>
             </>
           )}
@@ -194,7 +194,7 @@ export default async function PaymentDetailPage({
         </div>
       </div>
 
-      <PaymentPoller paymentId={payment.id} initialStatus={payment.status} isPaypal={payment.provider === "paypal"} />
+      <PaymentPoller paymentId={payment.id} initialStatus={payment.status} isFlutterwave={payment.provider === "flutterwave"} />
 
       <div className="card p-5">
         <div className="flex items-center justify-between">

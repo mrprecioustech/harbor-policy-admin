@@ -23,7 +23,7 @@ export async function POST(request: Request) {
       actorEmail: user.email,
     });
     const redirectUrl =
-      payment.provider === "paypal" && payment.checkoutUrl
+      payment.provider === "flutterwave" && payment.checkoutUrl
         ? payment.checkoutUrl
         : `/checkout/${payment.id}`;
 

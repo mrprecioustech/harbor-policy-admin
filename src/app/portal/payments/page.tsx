@@ -82,7 +82,7 @@ export default async function PortalPaymentsPage() {
                     </div>
                     <div className="mt-0.5 text-[10.5px] text-muted">
                       <span className="mono">{policy.policyNumber}</span> ·{" "}
-                      {payment.provider === "paypal" ? "PayPal sandbox" : payment.provider === "demo" ? "Demo" : payment.provider} ·{" "}
+                      {payment.provider === "flutterwave" ? "Flutterwave sandbox" : payment.provider === "demo" ? "Demo" : payment.provider} ·{" "}
                       {formatDate(payment.createdAt.slice(0, 10))}
                     </div>
                     {payment.failureMessage && (

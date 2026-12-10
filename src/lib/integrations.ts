@@ -1,10 +1,10 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
 import { Resend } from "resend";
 import nodemailer from "nodemailer";
 import { getDb, integrationEvents } from "@/db";
 import { newId, nowISO } from "./ids";
 
-export type ProviderMode = "paypal" | "resend" | "ethereal" | "simulated";
-export type EmailProviderMode = "resend" | "simulated";
+export type ProviderMode = "flutterwave" | "resend" | "ethereal" | "simulated";
 
 export type IntegrationStatus = {
   mode: ProviderMode;
@@ -14,35 +14,34 @@ export type IntegrationStatus = {
   warning?: string;
 };
 
-export const PAYPAL_CURRENCY = "USD";
-const PAYPAL_BASE = "https://api-m.sandbox.paypal.com";
+export const FLUTTERWAVE_CURRENCY = "USD";
+const FLUTTERWAVE_BASE = "https://api.flutterwave.com/v3";
 
-export function getPaypalStatus(): IntegrationStatus {
-  const clientId = process.env.PAYPAL_CLIENT_ID?.trim();
-  const secret = process.env.PAYPAL_CLIENT_SECRET?.trim();
-  if (!clientId || !secret) {
+export function getFlutterwaveStatus(): IntegrationStatus {
+  const key = process.env.FLUTTERWAVE_SECRET_KEY?.trim();
+  if (!key) {
     return {
       mode: "simulated",
       label: "Simulated payments",
       detail:
-        "PayPal sandbox credentials are not set. Payments use Harbor's built-in simulated checkout.",
+        "FLUTTERWAVE_SECRET_KEY is not set. Payments use Harbor's built-in simulated checkout.",
       configured: false,
     };
   }
-  if (process.env.PAYPAL_ENVIRONMENT === "live") {
+  if (!key.startsWith("FLWSECK_TEST-")) {
     return {
       mode: "simulated",
       label: "Simulated payments",
       detail:
-        "A live PayPal environment was requested. Live mode is deliberately ignored so the trial cannot spend money.",
+        "A non-test Flutterwave key was detected. Live keys are deliberately ignored so the trial cannot spend money.",
       configured: false,
-      warning: "Only the PayPal sandbox is accepted during this trial.",
+      warning: "Only FLWSECK_TEST-… keys are accepted.",
     };
   }
   return {
-    mode: "paypal",
-    label: "PayPal Sandbox",
-    detail: "PayPal Orders v2 is running against the sandbox. No real money can move.",
+    mode: "flutterwave",
+    label: "Flutterwave sandbox",
+    detail: "Flutterwave hosted checkout is running in test mode. No real money can move.",
     configured: true,
   };
 }
@@ -76,66 +75,38 @@ export function getEmailStatus(): IntegrationStatus {
 
 export const getResendStatus = getEmailStatus;
 
-type CachedToken = { token: string; expiresAt: number };
-const globalForPaypal = globalThis as unknown as { __paypalToken?: CachedToken };
-
-async function paypalAccessToken(): Promise<string> {
-  const cached = globalForPaypal.__paypalToken;
-  if (cached && cached.expiresAt > Date.now() + 30_000) return cached.token;
-
-  const clientId = process.env.PAYPAL_CLIENT_ID?.trim();
-  const secret = process.env.PAYPAL_CLIENT_SECRET?.trim();
-  if (!clientId || !secret) throw new Error("PayPal sandbox credentials are not configured.");
-
-  const response = await fetch(`${PAYPAL_BASE}/v1/oauth2/token`, {
-    method: "POST",
-    headers: {
-      Authorization: `Basic ${Buffer.from(`${clientId}:${secret}`).toString("base64")}`,
-      "Content-Type": "application/x-www-form-urlencoded",
-    },
-    body: "grant_type=client_credentials",
-    cache: "no-store",
-  });
-  const payload = (await response.json().catch(() => null)) as
-    | { access_token?: string; expires_in?: number; error_description?: string }
-    | null;
-  if (!response.ok || !payload?.access_token) {
-    throw new Error(payload?.error_description || "Could not authenticate with PayPal.");
-  }
-  const token = payload.access_token;
-  globalForPaypal.__paypalToken = {
-    token,
-    expiresAt: Date.now() + Math.max(60, (payload.expires_in ?? 300) - 60) * 1000,
-  };
-  return token;
+function flutterwaveKey(): string {
+  const status = getFlutterwaveStatus();
+  if (status.mode !== "flutterwave") throw new Error(status.detail);
+  return process.env.FLUTTERWAVE_SECRET_KEY!.trim();
 }
 
-async function paypalRequest<T>(
+async function flutterwaveRequest<T>(
   path: string,
   init?: RequestInit,
-  options?: { auth?: boolean },
-): Promise<T> {
-  const token = options?.auth === false ? null : await paypalAccessToken();
-  const response = await fetch(`${PAYPAL_BASE}${path}`, {
+): Promise<{ status: string; message: string; data: T }> {
+  const response = await fetch(`${FLUTTERWAVE_BASE}${path}`, {
     ...init,
     headers: {
+      Authorization: `Bearer ${flutterwaveKey()}`,
       "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(init?.headers ?? {}),
     },
     cache: "no-store",
   });
   const payload = (await response.json().catch(() => null)) as
-    | (T & { message?: string; details?: Array<{ description?: string }> })
+    | { status?: string; message?: string; data?: T }
     | null;
-  if (!response.ok) {
-    const detail =
-      payload?.details?.map((item) => item.description).filter(Boolean).join("; ") ||
-      payload?.message ||
-      `PayPal request failed with HTTP ${response.status}.`;
-    throw new Error(detail);
+  if (!response.ok || payload?.status !== "success") {
+    throw new Error(
+      payload?.message || `Flutterwave request failed with HTTP ${response.status}.`,
+    );
   }
-  return payload as T;
+  return {
+    status: payload.status,
+    message: payload.message ?? "OK",
+    data: payload.data as T,
+  };
 }
 
 export async function logIntegrationEvent(input: {
@@ -165,195 +136,142 @@ export async function logIntegrationEvent(input: {
   });
 }
 
-type PaypalLink = { href?: string; rel?: string; method?: string };
-type PaypalAmount = { currency_code?: string; value?: string };
-type PaypalCapture = {
-  id?: string;
-  status?: string;
-  amount?: PaypalAmount;
-  create_time?: string;
-  update_time?: string;
-};
-type PaypalOrder = {
-  id?: string;
-  status?: string;
-  links?: PaypalLink[];
-  purchase_units?: Array<{
-    reference_id?: string;
-    custom_id?: string;
-    payments?: { captures?: PaypalCapture[] };
-  }>;
-};
-
-export async function createPaypalCheckout(input: {
+export async function createFlutterwaveCheckout(input: {
   paymentId: string;
   policyId: string;
   policyNumber: string;
   amountCents: number;
   description: string;
   customerEmail: string;
+  customerName: string;
   origin: string;
-}): Promise<{ orderId: string; url: string }> {
+}): Promise<{ reference: string; url: string }> {
   const baseUrl = (process.env.APP_URL || input.origin).replace(/\/$/, "");
-  const value = (input.amountCents / 100).toFixed(2);
-  const order = await paypalRequest<PaypalOrder>("/v2/checkout/orders", {
+  const reference = input.paymentId;
+  const response = await flutterwaveRequest<{ link?: string }>("/payments", {
     method: "POST",
-    headers: { "PayPal-Request-Id": `order-${input.paymentId}` },
     body: JSON.stringify({
-      intent: "CAPTURE",
-      purchase_units: [
-        {
-          reference_id: input.paymentId,
-          custom_id: input.paymentId,
-          description: `${input.description} · ${input.policyNumber}`,
-          amount: { currency_code: PAYPAL_CURRENCY, value },
-        },
-      ],
-      payment_source: {
-        paypal: {
-          experience_context: {
-            brand_name: "Harbor Insurance",
-            landing_page: "LOGIN",
-            shipping_preference: "NO_SHIPPING",
-            user_action: "PAY_NOW",
-            return_url: `${baseUrl}/portal/payments/${input.paymentId}?status=success`,
-            cancel_url: `${baseUrl}/portal/payments/${input.paymentId}?status=cancelled`,
-          },
-        },
+      tx_ref: reference,
+      amount: (input.amountCents / 100).toFixed(2),
+      currency: FLUTTERWAVE_CURRENCY,
+      redirect_url: `${baseUrl}/portal/payments/${input.paymentId}?status=success`,
+      payment_options: "card",
+      customer: {
+        email: input.customerEmail,
+        name: input.customerName,
       },
-      application_context: {
-        brand_name: "Harbor Insurance",
-        landing_page: "LOGIN",
-        shipping_preference: "NO_SHIPPING",
-        user_action: "PAY_NOW",
-        return_url: `${baseUrl}/portal/payments/${input.paymentId}?status=success`,
-        cancel_url: `${baseUrl}/portal/payments/${input.paymentId}?status=cancelled`,
+      customizations: {
+        title: "Harbor Insurance",
+        description: input.description,
+      },
+      meta: {
+        paymentId: input.paymentId,
+        policyId: input.policyId,
+        policyNumber: input.policyNumber,
       },
     }),
   });
 
-  if (!order.id) throw new Error("PayPal did not return an order ID.");
-  const approve = order.links?.find(
-    (link) => link.rel === "approve" || link.rel === "payer-action",
-  )?.href;
-  if (!approve) throw new Error("PayPal did not return an approval URL.");
+  if (!response.data?.link) throw new Error("Flutterwave did not return a checkout link.");
 
   await logIntegrationEvent({
-    provider: "paypal",
-    eventType: "order.created",
+    provider: "flutterwave",
+    eventType: "payment.initialized",
     direction: "outbound",
-    status: order.status ?? "created",
-    externalId: order.id,
-    summary: `Created PayPal sandbox order for ${input.description}`,
+    status: "succeeded",
+    externalId: reference,
+    summary: `Initialized Flutterwave test payment for ${input.description}`,
     payload: {
-      orderId: order.id,
+      txRef: reference,
       amountCents: input.amountCents,
-      currency: PAYPAL_CURRENCY,
-      environment: "sandbox",
+      currency: FLUTTERWAVE_CURRENCY,
     },
     policyId: input.policyId,
     paymentId: input.paymentId,
   });
 
-  return { orderId: order.id, url: approve };
+  return { reference, url: response.data.link };
 }
 
-export type PaypalOrderSnapshot = {
-  orderId: string;
+export type FlutterwaveSnapshot = {
+  reference: string;
   status: string;
-  captureId: string | null;
-  captureStatus: string | null;
-  amountCents: number | null;
-  currency: string | null;
-  captured: boolean;
+  amountCents: number;
+  currency: string;
+  transactionId: string | null;
+  flwRef: string | null;
 };
 
-function snapshotFromOrder(order: PaypalOrder): PaypalOrderSnapshot {
-  const capture = order.purchase_units?.[0]?.payments?.captures?.[0];
-  const amount = capture?.amount;
+export async function verifyFlutterwaveTransaction(
+  reference: string,
+): Promise<FlutterwaveSnapshot> {
+  const response = await flutterwaveRequest<{
+    id?: number;
+    tx_ref?: string;
+    status?: string;
+    amount?: number;
+    currency?: string;
+    flw_ref?: string;
+  }>(`/transactions/verify_by_reference?tx_ref=${encodeURIComponent(reference)}`);
+
   return {
-    orderId: order.id ?? "",
-    status: order.status ?? "UNKNOWN",
-    captureId: capture?.id ?? null,
-    captureStatus: capture?.status ?? null,
-    amountCents: amount?.value ? Math.round(Number(amount.value) * 100) : null,
-    currency: amount?.currency_code ?? null,
-    captured: order.status === "COMPLETED" && Boolean(capture?.id),
+    reference: response.data.tx_ref ?? reference,
+    status: response.data.status ?? "unknown",
+    amountCents: Math.round(Number(response.data.amount ?? 0) * 100),
+    currency: response.data.currency ?? FLUTTERWAVE_CURRENCY,
+    transactionId: response.data.id ? String(response.data.id) : null,
+    flwRef: response.data.flw_ref ?? null,
   };
-}
-
-export async function getPaypalOrder(orderId: string): Promise<PaypalOrderSnapshot> {
-  const order = await paypalRequest<PaypalOrder>(`/v2/checkout/orders/${orderId}`);
-  return snapshotFromOrder(order);
-}
-
-export async function capturePaypalOrder(orderId: string): Promise<PaypalOrderSnapshot> {
-  try {
-    const order = await paypalRequest<PaypalOrder>(`/v2/checkout/orders/${orderId}/capture`, {
-      method: "POST",
-      headers: { "PayPal-Request-Id": `capture-${orderId}` },
-      body: "{}",
-    });
-    return snapshotFromOrder(order);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "";
-    if (/already captured/i.test(message)) {
-      return getPaypalOrder(orderId);
-    }
-    throw error;
-  }
 }
 
 function mapRefundStatus(status: string | undefined): "pending" | "succeeded" | "failed" {
   if (!status) return "pending";
-  const normalized = status.toUpperCase();
-  if (normalized === "COMPLETED" || normalized === "SUCCESS") return "succeeded";
-  if (normalized === "FAILED" || normalized === "CANCELLED" || normalized === "DENIED") {
+  const normalized = status.toLowerCase();
+  if (normalized === "completed" || normalized === "successful" || normalized === "success") {
+    return "succeeded";
+  }
+  if (normalized === "failed" || normalized === "cancelled" || normalized === "canceled") {
     return "failed";
   }
   return "pending";
 }
 
-export async function createPaypalRefund(input: {
-  captureId: string;
+export async function createFlutterwaveRefund(input: {
+  transactionId: string;
   amountCents: number;
   policyId: string;
   paymentId: string;
   refundId: string;
   reason: string;
 }): Promise<{ id: string; status: "pending" | "succeeded" | "failed"; rawStatus: string }> {
-  const refund = await paypalRequest<{
-    id?: string;
+  const response = await flutterwaveRequest<{
+    id?: number;
     status?: string;
-    amount?: PaypalAmount;
-  }>(`/v2/payments/captures/${input.captureId}/refund`, {
+    amount_refunded?: number;
+  }>(`/transactions/${encodeURIComponent(input.transactionId)}/refund`, {
     method: "POST",
-    headers: { "PayPal-Request-Id": `refund-${input.refundId}-${input.paymentId}` },
     body: JSON.stringify({
-      amount: {
-        value: (input.amountCents / 100).toFixed(2),
-        currency_code: PAYPAL_CURRENCY,
-      },
-      note_to_payer: input.reason.slice(0, 255),
+      amount: (input.amountCents / 100).toFixed(2),
+      comments: input.reason,
     }),
   });
 
-  const rawStatus = refund.status ?? "PENDING";
+  const rawStatus = response.data.status ?? "pending";
   const status = mapRefundStatus(rawStatus);
-  const id = refund.id ?? `refund_${input.refundId}`;
+  const id = response.data.id ? String(response.data.id) : `refund_${input.refundId}`;
 
   await logIntegrationEvent({
-    provider: "paypal",
+    provider: "flutterwave",
     eventType: "refund.created",
     direction: "outbound",
     status,
     externalId: id,
-    summary: `Created PayPal sandbox refund for ${(input.amountCents / 100).toFixed(2)} USD`,
+    summary: `Created Flutterwave test refund for ${(input.amountCents / 100).toFixed(2)} USD`,
     payload: {
       refundId: id,
       amountCents: input.amountCents,
       status: rawStatus,
-      captureId: input.captureId,
+      transactionId: input.transactionId,
     },
     policyId: input.policyId,
     paymentId: input.paymentId,
@@ -362,52 +280,28 @@ export async function createPaypalRefund(input: {
   return { id, status, rawStatus };
 }
 
-export async function verifyPaypalRefund(
-  refundId: string,
-): Promise<"pending" | "succeeded" | "failed"> {
-  const refund = await paypalRequest<{ status?: string }>(`/v2/payments/refunds/${refundId}`);
-  return mapRefundStatus(refund.status);
-}
-
-export type PaypalWebhookHeaders = {
-  transmissionId: string | null;
-  transmissionTime: string | null;
-  certUrl: string | null;
-  authAlgo: string | null;
-  transmissionSig: string | null;
-};
-
-export async function verifyPaypalWebhook(
-  headers: PaypalWebhookHeaders,
-  event: Record<string, unknown>,
-): Promise<boolean> {
-  const webhookId = process.env.PAYPAL_WEBHOOK_ID?.trim();
-  if (!webhookId) throw new Error("PAYPAL_WEBHOOK_ID is not configured.");
-  if (
-    !headers.transmissionId ||
-    !headers.transmissionTime ||
-    !headers.certUrl ||
-    !headers.authAlgo ||
-    !headers.transmissionSig
-  ) {
-    return false;
+export function verifyFlutterwaveWebhook(
+  rawBody: string,
+  verifHash: string | null,
+  signature: string | null,
+): { valid: boolean; event: Record<string, unknown> | null } {
+  const secretHash = process.env.FLUTTERWAVE_HASH?.trim();
+  if (!secretHash) throw new Error("FLUTTERWAVE_HASH is not configured.");
+  let valid = false;
+  if (verifHash && verifHash.length === secretHash.length) {
+    valid = timingSafeEqual(Buffer.from(verifHash), Buffer.from(secretHash));
   }
-  const response = await paypalRequest<{ verification_status?: string }>(
-    "/v1/notifications/verify-webhook-signature",
-    {
-      method: "POST",
-      body: JSON.stringify({
-        auth_algo: headers.authAlgo,
-        cert_url: headers.certUrl,
-        transmission_id: headers.transmissionId,
-        transmission_sig: headers.transmissionSig,
-        transmission_time: headers.transmissionTime,
-        webhook_id: webhookId,
-        webhook_event: event,
-      }),
-    },
-  );
-  return response.verification_status === "SUCCESS";
+  if (!valid && signature) {
+    const base64 = createHmac("sha256", secretHash).update(rawBody).digest("base64");
+    const hex = createHmac("sha256", secretHash).update(rawBody).digest("hex");
+    valid = signature === base64 || signature.toLowerCase() === hex;
+  }
+  if (!valid) return { valid: false, event: null };
+  try {
+    return { valid: true, event: JSON.parse(rawBody) as Record<string, unknown> };
+  } catch {
+    return { valid: false, event: null };
+  }
 }
 
 type EtherealAccount = Awaited<ReturnType<typeof nodemailer.createTestAccount>>;

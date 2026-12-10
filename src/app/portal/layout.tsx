@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { getCurrentUser } from "@/lib/auth";
 import { AppShell, type NavItem } from "@/components/app-shell";
 import { formatDate, todayISO } from "@/lib/dates";
-import { getPaypalStatus } from "@/lib/integrations";
+import { getFlutterwaveStatus } from "@/lib/integrations";
 import { customers, getDb } from "@/db";
 
 const nav: NavItem[] = [
@@ -27,7 +27,7 @@ export default async function PortalLayout({ children }: { children: ReactNode }
     orgLabel = `${customer.name} · ${customer.city}, ${customer.state}`;
   }
 
-  const paypal = getPaypalStatus();
+  const flutterwave = getFlutterwaveStatus();
   return (
     <AppShell
       user={{ name: user.name, email: user.email, role: user.role }}
@@ -35,7 +35,7 @@ export default async function PortalLayout({ children }: { children: ReactNode }
       variant="portal"
       preview={preview}
       today={formatDate(todayISO(), { weekday: "short", year: undefined })}
-      modeLabel={paypal.label}
+      modeLabel={flutterwave.label}
       orgLabel={orgLabel}
     >
       {children}

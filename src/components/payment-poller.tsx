@@ -7,11 +7,11 @@ import { Loader2, RefreshCw } from "lucide-react";
 export function PaymentPoller({
   paymentId,
   initialStatus,
-  isPaypal,
+  isFlutterwave,
 }: {
   paymentId: string;
   initialStatus: string;
-  isPaypal: boolean;
+  isFlutterwave: boolean;
 }) {
   const router = useRouter();
   const [checking, setChecking] = useState(false);
@@ -19,7 +19,7 @@ export function PaymentPoller({
   const [message, setMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!isPaypal || status !== "pending") return;
+    if (!isFlutterwave || status !== "pending") return;
     let cancelled = false;
     let attempts = 0;
     const run = async () => {
@@ -47,14 +47,14 @@ export function PaymentPoller({
       cancelled = true;
       clearInterval(timer);
     };
-  }, [isPaypal, paymentId, router, status]);
+  }, [isFlutterwave, paymentId, router, status]);
 
-  if (!isPaypal || status !== "pending") return null;
+  if (!isFlutterwave || status !== "pending") return null;
 
   return (
     <div className="mt-4 flex items-center gap-2 rounded-xl border border-line bg-paper px-3.5 py-2.5 text-[11.5px] text-muted">
       {checking ? <Loader2 size={14} className="animate-spin text-pine" /> : <RefreshCw size={14} />}
-      Checking PayPal sandbox for the payment result…
+      Checking Flutterwave sandbox for the payment result…
       {message && <span className="text-danger"> {message}</span>}
     </div>
   );

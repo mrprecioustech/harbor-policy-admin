@@ -1,6 +1,6 @@
 # Five-minute demo script
 
-Target: 4–5 minutes. Use the seeded policy and the **broker** account, then switch to the **policyholder** account. If PayPal sandbox credentials are configured, show a real PayPal sandbox payment; otherwise the simulated checkout is clearly labeled.
+Target: 4–5 minutes. Use the seeded policy and the **broker** account, then switch to the **policyholder** account. If Flutterwave sandbox credentials are configured, show a real Flutterwave sandbox payment; otherwise the simulated checkout is clearly labeled.
 
 ## Before recording
 
@@ -8,7 +8,7 @@ Target: 4–5 minutes. Use the seeded policy and the **broker** account, then sw
 - Broker: `broker@harbor.test` / `trial2026`
 - Policyholder: `maria@brightleaf.test` / `trial2026`
 - Scenario: `HRB-2026-1042` (Brightleaf Coffee Co.).
-- Optional: have the PayPal sandbox buyer account ready if you will show live sandbox checkout.
+- Optional: have the Flutterwave test card **4242 4242 4242 4242**, any future expiry, CVV **123** ready if you will show live sandbox checkout.
 
 ## 0:00–0:35 — Log in and orient
 
@@ -39,10 +39,10 @@ Say:
 ## 1:45–2:35 — Collect the correction
 
 1. Click **Collect $23.02**.
-2. If PayPal sandbox is live:
-   - The app creates a PayPal order and redirects to the PayPal sandbox approval page.
-   - Sign in with the sandbox personal buyer account and approve.
-   - Return to Harbor. The payment page polls/captures and shows **Succeeded**, the amount, the capture reference, and “Applied to”.
+2. If Flutterwave sandbox is live:
+   - The app initializes a hosted Flutterwave payment and redirects to the test checkout.
+   - Pay with the Flutterwave test card **4242 4242 4242 4242**, any future expiry, CVV **123**.
+   - Return to Harbor. The payment page verifies the transaction by reference and shows **Succeeded**, the amount, the transaction ID, and “Applied to”.
 3. If simulated:
    - Show the clearly labeled simulated checkout.
    - Use the test card to succeed (or “Simulate a declined card” first to show a failed attempt).
@@ -79,7 +79,7 @@ Say:
    - Cancellation adjustment: −$3,502.36.
    - Refund due: $3,502.36.
 5. Confirm cancellation. The policy status becomes **Cancelled**; the cancellation line is on the statement; the broker sees **Refund $3,502.36**.
-6. Click **Refund**, confirm, and show the refund record and updated balance ($0.00). If PayPal is live, show the PayPal sandbox refund ID.
+6. Click **Refund**, confirm, and show the refund record and updated balance ($0.00). If Flutterwave is live, show the Flutterwave sandbox refund ID.
 
 Say:
 
@@ -88,8 +88,8 @@ Say:
 ## 4:20–4:50 — Integration evidence
 
 1. Open **Integrations**.
-2. Show the two provider cards: PayPal and Resend, each labeled **Live sandbox** or **Simulated**.
-3. Show the event log: PayPal order/capture/refund events and Resend email events, with external IDs and timestamps.
+2. Show the two provider cards: Flutterwave and Email, each labeled **Live sandbox** or **Simulated**.
+3. Show the event log: Flutterwave payment/refund events and Resend/Ethereal email events, with external IDs and timestamps.
 4. Click **Export event log**.
 
 Say:

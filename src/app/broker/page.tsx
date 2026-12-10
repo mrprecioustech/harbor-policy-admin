@@ -16,7 +16,7 @@ import { requireBroker } from "@/lib/auth";
 import { getDashboardData } from "@/lib/policy-service";
 import { formatDate, todayISO } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
-import { getEmailStatus, getPaypalStatus } from "@/lib/integrations";
+import { getEmailStatus, getFlutterwaveStatus } from "@/lib/integrations";
 import { Badge, ButtonLink, PageHeader, StatCard, StatusPill } from "@/components/ui";
 import { PolicyTable } from "@/components/policy-table";
 import { cn } from "@/components/ui";
@@ -38,7 +38,7 @@ const txnLabel = {
 export default async function BrokerDashboard() {
   const user = await requireBroker();
   const data = await getDashboardData();
-  const paypal = getPaypalStatus();
+  const flutterwave = getFlutterwaveStatus();
   const email = getEmailStatus();
   const firstName = user.name.split(" ")[0];
 
@@ -80,10 +80,10 @@ export default async function BrokerDashboard() {
         />
         <StatCard
           label="Sandbox integrations"
-          value={`${(paypal.configured ? 1 : 0) + (email.configured ? 1 : 0)} of 2 live`}
+          value={`${(flutterwave.configured ? 1 : 0) + (email.configured ? 1 : 0)} of 2 live`}
           detail={
             <span className="flex flex-col gap-0.5">
-              <span>{paypal.label}</span>
+              <span>{flutterwave.label}</span>
               <span>{email.label}</span>
             </span>
           }
@@ -217,10 +217,10 @@ export default async function BrokerDashboard() {
             <div className="mt-3 space-y-2.5">
               {[
                 {
-                  name: "PayPal",
-                  detail: paypal.mode === "paypal" ? "Test Checkout · webhooks" : "Simulated fallback",
-                  ok: paypal.configured,
-                  status: paypal.label,
+                  name: "Flutterwave",
+                  detail: flutterwave.mode === "flutterwave" ? "Test Checkout · webhooks" : "Simulated fallback",
+                  ok: flutterwave.configured,
+                  status: flutterwave.label,
                 },
                 {
                   name: "Resend",

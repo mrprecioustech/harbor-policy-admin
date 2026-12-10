@@ -4,10 +4,10 @@
 
 ## 1. Deployed app
 
-- **URL:** https://excluded-analysis-tests-innovation.trycloudflare.com
+- **URL:** https://harbor-policy-admin.vercel.app
 - **Health check:** open `/login`; the demo accounts are visible.
 - The app seeds itself on first request against the configured libSQL/Turso database.
-- PayPal/Resend modes are shown on **Broker → Integrations**; anything not configured is clearly labeled simulated.
+- Flutterwave/email modes are shown on **Broker → Integrations**; anything not configured is clearly labeled simulated.
 
 ## 2. Demo credentials for both roles
 
@@ -31,7 +31,7 @@ The broker can also use **Customer view** on any policy to see the exact portal 
   - `README.md` — run/deploy instructions and live-vs-simulated status
   - `DECISIONS.md` — dated decision log
   - `docs/PRICING.md` — pricing, day-count, correction, cancellation rules
-  - `docs/INTEGRATIONS.md` — PayPal/Resend sandbox setup and evidence
+  - `docs/INTEGRATIONS.md` — Flutterwave/email sandbox setup and evidence
   - `docs/DEMO_SCRIPT.md` — five-minute demo and debrief answers
   - `docs/evidence/` — screenshots, event log exports, video
 
@@ -49,8 +49,8 @@ The broker can also use **Customer view** on any policy to see the exact portal 
 - Exported JSON: `docs/evidence/harbor-integration-events.json` (generated from the deployed app).
 - Live email evidence: `docs/evidence/screenshots/08-ethereal-inbox.png` and the Ethereal preview link stored on the email row.
 - Screenshots: `docs/evidence/screenshots/`.
-- PayPal sandbox: order, capture, and refund IDs visible in the app and the PayPal Developer Dashboard → Sandbox → Transactions.
-- Resend: message rows and provider IDs visible in the app; Resend dashboard shows the sent messages when configured.
+- Flutterwave sandbox: transaction and refund IDs visible in the app and the Flutterwave Dashboard → Transactions/Refunds in Test Mode.
+- Email: message rows and provider IDs visible in the app; Ethereal previews or Resend dashboard show the sent messages.
 
 ## Final check
 

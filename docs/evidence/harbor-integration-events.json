@@ -1,10 +1,10 @@
 {
-  "exportedAt": "2026-12-09T06:57:06.378Z",
+  "exportedAt": "2026-12-10T06:23:22.597Z",
   "environment": {
-    "paypal": {
+    "flutterwave": {
       "mode": "simulated",
       "label": "Simulated payments",
-      "detail": "PayPal sandbox credentials are not set. Payments use Harbor's built-in simulated checkout.",
+      "detail": "FLUTTERWAVE_SECRET_KEY is not set. Payments use Harbor's built-in simulated checkout.",
       "configured": false
     },
     "email": {
@@ -16,58 +16,6 @@
     "payments": 1
   },
   "events": [
-    {
-      "id": "evt_a4481bfd6d4044ec95af1afe",
-      "provider": "ethereal",
-      "eventType": "email.sent",
-      "direction": "outbound",
-      "status": "succeeded",
-      "externalId": "<8e48d304-b0cb-1701-f62e-5ba2c3511620@harbor.test>",
-      "summary": "Sent \"Payment received for HRB-2026-1042\" to Ethereal test inbox",
-      "policyId": "pol_brightleaf",
-      "paymentId": null,
-      "createdAt": "2026-12-09T06:34:23.838Z",
-      "payload": {
-        "template": "payment_received",
-        "messageId": "<8e48d304-b0cb-1701-f62e-5ba2c3511620@harbor.test>",
-        "previewUrl": "https://ethereal.email/message/axj2baF0v4dcgtQmaxj2cMtEX3gcjBKsAAAAATfhl93VyUnWjZ7ojdAbgCo",
-        "deliveredTo": "maria@brightleaf.test"
-      }
-    },
-    {
-      "id": "evt_764872d52b6d468981f9de9c",
-      "provider": "demo",
-      "eventType": "payment.succeeded",
-      "direction": "outbound",
-      "status": "simulated",
-      "externalId": "demo_pi_pay_b329aa33f8cf4a74a16ce222",
-      "summary": "Payment of $23.02 succeeded via simulated checkout",
-      "policyId": "pol_brightleaf",
-      "paymentId": "pay_b329aa33f8cf4a74a16ce222",
-      "createdAt": "2026-12-09T06:34:19.527Z",
-      "payload": {
-        "paymentId": "pay_b329aa33f8cf4a74a16ce222",
-        "amountCents": 2302,
-        "source": "simulated checkout"
-      }
-    },
-    {
-      "id": "evt_d3dd8490c82c47469a523edb",
-      "provider": "demo",
-      "eventType": "checkout.simulated.created",
-      "direction": "outbound",
-      "status": "simulated",
-      "externalId": "pay_b329aa33f8cf4a74a16ce222",
-      "summary": "Started simulated checkout for $23.02",
-      "policyId": "pol_brightleaf",
-      "paymentId": "pay_b329aa33f8cf4a74a16ce222",
-      "createdAt": "2026-12-09T06:33:50.267Z",
-      "payload": {
-        "paymentId": "pay_b329aa33f8cf4a74a16ce222",
-        "amountCents": 2302,
-        "mode": "simulated"
-      }
-    },
     {
       "id": "evt_seed_resend_correct",
       "provider": "demo",
@@ -118,17 +66,6 @@
     }
   ],
   "emails": [
-    {
-      "id": "eml_03a7ae9a4b694038a7beecb7",
-      "to": "maria@brightleaf.test",
-      "subject": "Payment received for HRB-2026-1042",
-      "template": "payment_received",
-      "status": "sent",
-      "provider": "ethereal",
-      "providerRef": "https://ethereal.email/message/axj2baF0v4dcgtQmaxj2cMtEX3gcjBKsAAAAATfhl93VyUnWjZ7ojdAbgCo",
-      "sentAt": "2026-12-09T06:34:23.841Z",
-      "error": null
-    },
     {
       "id": "eml_bright_correct",
       "to": "maria@brightleaf.test",

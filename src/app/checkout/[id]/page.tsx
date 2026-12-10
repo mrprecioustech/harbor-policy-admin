@@ -16,7 +16,7 @@ export default async function CheckoutPage({ params }: { params: Promise<{ id: s
   if (!detail) notFound();
   if (!canAccessPolicy(user, detail.customer.id)) notFound();
 
-  if (payment.provider === "paypal" && payment.checkoutUrl) {
+  if (payment.provider === "flutterwave" && payment.checkoutUrl) {
     redirect(payment.checkoutUrl);
   }
   if (payment.status !== "pending") {

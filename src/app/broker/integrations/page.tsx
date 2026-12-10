@@ -13,22 +13,22 @@ import {
 } from "lucide-react";
 import { requireBroker } from "@/lib/auth";
 import { getIntegrationLog } from "@/lib/policy-service";
-import { getEmailStatus, getPaypalStatus } from "@/lib/integrations";
+import { getEmailStatus, getFlutterwaveStatus } from "@/lib/integrations";
 import { formatDateTime } from "@/lib/dates";
 import { Badge, ButtonLink, PageHeader, SectionHeading, StatusPill, cn } from "@/components/ui";
 
 export default async function IntegrationsPage() {
   await requireBroker();
   const { events, recentEmails } = await getIntegrationLog();
-  const paypal = getPaypalStatus();
+  const flutterwave = getFlutterwaveStatus();
   const email = getEmailStatus();
   const headerList = await headers();
   const host = headerList.get("host") ?? "localhost:3000";
   const proto = host.includes("localhost") || host.startsWith("127.") ? "http" : "https";
   const appUrl = (process.env.APP_URL || `${proto}://${host}`).replace(/\/$/, "");
-  const webhookUrl = `${appUrl}/api/webhooks/paypal`;
+  const webhookUrl = `${appUrl}/api/webhooks/flutterwave`;
 
-  const paypalEvents = events.filter((event) => event.provider === "paypal").length;
+  const flutterwaveEvents = events.filter((event) => event.provider === "flutterwave").length;
   const emailEvents = events.filter((event) => event.provider === "resend" || event.provider === "ethereal").length;
   const simulatedEvents = events.filter((event) => event.status === "simulated").length;
 
@@ -37,7 +37,7 @@ export default async function IntegrationsPage() {
       <PageHeader
         eyebrow="Evidence & configuration"
         title="Sandbox integrations"
-        subtitle="Two external services support the workflow: PayPal for payment and refund records, Resend for customer notifications. Everything else is labeled as simulated."
+        subtitle="Two external services support the workflow: Flutterwave for payment and refund records, and a live email sandbox (Resend or Ethereal) for customer notifications. Everything else is labeled as simulated."
         actions={
           <ButtonLink href="/api/integrations/events?download=1" variant="secondary">
             <Download size={14} /> Export event log
@@ -48,16 +48,16 @@ export default async function IntegrationsPage() {
       <div className="grid gap-4 lg:grid-cols-2">
         <IntegrationCard
           icon={CreditCard}
-          name="PayPal"
+          name="Flutterwave"
           role="Payments & refunds"
-          status={paypal}
-          evidence={`${paypalEvents} PayPal events`}
+          status={flutterwave}
+          evidence={`${flutterwaveEvents} Flutterwave events`}
           detail={
-            paypal.configured
-              ? "Orders are created through PayPal Orders v2 in the sandbox. The app captures the approved order, validates the amount and USD currency, and stores the capture ID for refunds."
-              : "The built-in checkout is rendered by Harbor and clearly labeled simulated. Add sandbox app credentials to exercise real PayPal Checkout."
+            flutterwave.configured
+              ? "Hosted checkout is initialized through Flutterwave v3 in test mode. The app verifies the transaction by reference, validates the USD amount, and stores the transaction ID for refunds."
+              : "The built-in checkout is rendered by Harbor and clearly labeled simulated. Add a test secret key and webhook hash to exercise real Flutterwave Checkout."
           }
-          env="PAYPAL_CLIENT_ID · PAYPAL_CLIENT_SECRET · PAYPAL_WEBHOOK_ID"
+          env="FLUTTERWAVE_SECRET_KEY · FLUTTERWAVE_HASH"
         >
           <div className="mt-3 space-y-1.5 text-[10.5px]">
             <div className="flex items-center justify-between gap-2 rounded-lg bg-paper px-2.5 py-1.5">
@@ -117,7 +117,7 @@ export default async function IntegrationsPage() {
         <div className="card px-5 py-4">
           <div className="text-[10px] font-semibold uppercase tracking-[0.1em] text-muted">Environment</div>
           <div className="mt-2 flex flex-wrap gap-1.5">
-            <Badge tone={paypal.configured ? "green" : "blue"}>{paypal.configured ? "PayPal sandbox" : "PayPal sim"}</Badge>
+            <Badge tone={flutterwave.configured ? "green" : "blue"}>{flutterwave.configured ? "Flutterwave sandbox" : "Flutterwave sim"}</Badge>
             <Badge tone={email.configured ? "green" : "blue"}>{email.configured ? "Email live" : "Email sim"}</Badge>
           </div>
           <div className="mt-2 text-[10.5px] text-muted">Test credentials only</div>
@@ -167,7 +167,7 @@ export default async function IntegrationsPage() {
                   </td>
                   <td className="px-4 py-3">
                     <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
-                      {event.provider === "paypal" ? (
+                      {event.provider === "flutterwave" ? (
                         <CreditCard size={12} className="text-pine" />
                       ) : event.provider === "resend" || event.provider === "ethereal" ? (
                         <Mail size={12} className="text-pine" />
@@ -262,14 +262,13 @@ export default async function IntegrationsPage() {
           </div>
           <ol className="mt-3 space-y-3 text-[11px] leading-5 text-muted">
             <li>
-              <span className="font-semibold text-ink">PayPal:</span> create a sandbox REST app in
-              the PayPal Developer Dashboard and set{" "}
-              <code className="rounded bg-paper px-1 py-0.5 font-mono text-[10px] text-pine">PAYPAL_CLIENT_ID</code>{" "}
-              and{" "}
-              <code className="rounded bg-paper px-1 py-0.5 font-mono text-[10px] text-pine">PAYPAL_CLIENT_SECRET</code>.
-              Add the webhook endpoint above, subscribe to capture/refund events, and set{" "}
-              <code className="rounded bg-paper px-1 py-0.5 font-mono text-[10px] text-pine">PAYPAL_WEBHOOK_ID</code>.
-              Use a PayPal sandbox personal account as the buyer.
+              <span className="font-semibold text-ink">Flutterwave:</span> switch the dashboard to
+              Test Mode, copy the test secret key to{" "}
+              <code className="rounded bg-paper px-1 py-0.5 font-mono text-[10px] text-pine">FLUTTERWAVE_SECRET_KEY</code>,
+              and paste the webhook endpoint above with a secret hash in Settings. Store that hash as{" "}
+              <code className="rounded bg-paper px-1 py-0.5 font-mono text-[10px] text-pine">FLUTTERWAVE_HASH</code>.
+              Test card: <span className="font-mono text-ink">4242 4242 4242 4242</span>, any future expiry,
+              CVV <span className="font-mono text-ink">123</span>.
             </li>
             <li>
               <span className="font-semibold text-ink">Email:</span> set{" "}
@@ -280,13 +279,13 @@ export default async function IntegrationsPage() {
             </li>
             <li>
               <span className="font-semibold text-ink">No live charges:</span> the app always uses the
-              PayPal sandbox endpoint and ignores live mode, so no real money can move.
+              Flutterwave sandbox endpoint and ignores live mode, so no real money can move.
             </li>
           </ol>
           <div className="mt-4 flex items-start gap-2 rounded-xl border border-amber/25 bg-amber-100/40 px-3 py-2.5 text-[10px] leading-4 text-amber-600">
             <ShieldAlert size={13} className="mt-0.5 shrink-0" />
             Seeded demo history is labeled <span className="font-semibold">demo / simulated</span>. New
-            actions use the configured sandbox provider and appear as PayPal or Resend events.
+            actions use the configured sandbox provider and appear as Flutterwave or Resend events.
           </div>
           <div className="mt-4 flex items-center gap-2 text-[10px] text-muted/70">
             <CheckCircle2 size={11} className="text-success" />
@@ -311,7 +310,7 @@ function IntegrationCard({
   icon: typeof CreditCard;
   name: string;
   role: string;
-  status: ReturnType<typeof getPaypalStatus>;
+  status: ReturnType<typeof getFlutterwaveStatus>;
   evidence: string;
   detail: string;
   env: string;

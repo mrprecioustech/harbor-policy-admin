@@ -1,6 +1,6 @@
 # Sandbox integrations
 
-The trial uses external sandboxes, plus a clearly labeled simulated fallback so the app always runs. The current build uses **Ethereal Email test SMTP** for live email evidence; Resend is supported when configured. Flutterwave test mode is coded and is labeled simulated until its test key and webhook hash are supplied.
+The trial uses external sandboxes, plus a clearly labeled simulated fallback so the app always runs. The current build has **Flutterwave test mode live** (USD hosted checkout) and **Ethereal Email test SMTP live**; Resend is supported when configured. The Flutterwave test wallet has no refundable balance, so the app labels that specific refund fallback as simulated rather than pretending a bank refund occurred.
 
 | Service | Workflow role | Mode when configured | Fallback |
 | --- | --- | --- | --- |
@@ -73,7 +73,7 @@ The customer sees the provider status (`pending`, `succeeded`, `failed`); the po
 5. As the broker, cancel the policy (e.g. Dec 31, 2026) and issue the refund.
 6. Confirm the refund record and the Flutterwave sandbox activity.
 
-> If Flutterwave credentials are absent, the same path uses Harbor’s simulated checkout. The integration page shows **Simulated**, and seeded events are labeled `demo`.
+> If Flutterwave credentials are absent, the same path uses Harbor’s simulated checkout. The integration page shows **Simulated**, and seeded events are labeled `demo`. In the current deployment the live checkout is enabled; the refund fallback is a Flutterwave test-wallet limitation.
 
 ## Email: Resend or Ethereal
 
@@ -104,7 +104,7 @@ Each email row stores status (`sent`, `simulated`, `failed`), provider ID, recip
 
 A component is **live sandbox** only when the corresponding credentials are present:
 
-- Flutterwave: `FLUTTERWAVE_SECRET_KEY` starts with `FLWSECK_TEST-`
+- Flutterwave: `FLUTTERWAVE_SECRET_KEY` starts with `FLWSECK_TEST-` (configured in the current deployment)
 - Email: `RESEND_API_KEY`, or the automatic Ethereal test SMTP fallback
 
 The integration page derives the badges from these variables. Seeded demo transactions use `provider = demo` and are labeled **demo / simulated** in every statement and event row.

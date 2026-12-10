@@ -37,7 +37,7 @@ Brightleaf Coffee Co. has a 12-month CGL policy from **Aug 1, 2026 to Jul 31, 20
 
 ## Demo assets
 
-- **Video (4:11):** [docs/evidence/harbor-demo.mp4](docs/evidence/harbor-demo.mp4) — narrated broker + policyholder walkthrough.
+- **Video (4:11):** [docs/evidence/harbor-demo.mp4](docs/evidence/harbor-demo.mp4) — narrated broker + policyholder walkthrough. The video records the simulated fallback; live Flutterwave sandbox evidence is in screenshots 09–11.
 - **Screenshots and event export:** [docs/evidence](docs/evidence/README.md)
 - **Scenario calculation:** [docs/PRICING.md](docs/PRICING.md#3-the-review-scenario)
 - **Sandbox setup and live/simulated status:** [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md)

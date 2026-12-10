@@ -1421,6 +1421,17 @@ export async function createRefundForPolicy(input: {
   const flutterwavePayments = successfulPayments.filter(
     (payment) => payment.provider === "flutterwave" && payment.providerPaymentIntent,
   );
+  const liveCapacity = flutterwaveStatus.mode === "flutterwave"
+    ? flutterwavePayments.reduce((sum, payment) => sum + payment.amountCents, 0)
+    : 0;
+  const liveRefundTarget = Math.min(amountCents, liveCapacity);
+  const demoRefundTarget = amountCents - liveRefundTarget;
+  const refundProvider =
+    liveRefundTarget > 0 && demoRefundTarget > 0
+      ? "flutterwave+demo"
+      : liveRefundTarget > 0
+        ? "flutterwave"
+        : "demo";
 
   await db.insert(refunds).values({
     id: refundId,
@@ -1428,7 +1439,7 @@ export async function createRefundForPolicy(input: {
     transactionId: cancellationTxn?.id ?? null,
     amountCents,
     status: "pending",
-    provider: flutterwaveStatus.mode === "flutterwave" && flutterwavePayments.length > 0 ? "flutterwave" : "demo",
+    provider: refundProvider,
     providerRef: null,
     reason: `Pro-rata refund for cancellation effective ${formatDate(
       detail.policy.cancellationDate ?? todayISO(),
@@ -1438,8 +1449,8 @@ export async function createRefundForPolicy(input: {
     createdAt,
   });
 
-  if (flutterwaveStatus.mode === "flutterwave" && flutterwavePayments.length > 0) {
-    let remaining = amountCents;
+  if (liveRefundTarget > 0 && flutterwavePayments.length > 0) {
+    let remaining = liveRefundTarget;
     const providerRefs: string[] = [];
     const statuses: Array<"pending" | "succeeded" | "failed"> = [];
     try {
@@ -1461,7 +1472,23 @@ export async function createRefundForPolicy(input: {
           throw new Error(`Flutterwave refund ${result.id} returned ${result.rawStatus}.`);
         }
       }
-      if (remaining > 0) throw new Error("Refund amount exceeds the refundable Flutterwave payments.");
+      if (remaining > 0) throw new Error("Flutterwave refund did not cover the live portion.");
+      if (demoRefundTarget > 0) {
+        const demoRef = `demo_re_${refundId}`;
+        providerRefs.push(demoRef);
+        statuses.push("succeeded");
+        await logIntegrationEvent({
+          provider: "demo",
+          eventType: "refund.succeeded",
+          direction: "outbound",
+          status: "simulated",
+          externalId: demoRef,
+          summary: `Simulated portion of refund: ${formatMoney(demoRefundTarget)}`,
+          payload: { refundId, amountCents: demoRefundTarget, portion: "seeded demo history" },
+          policyId: detail.policy.id,
+          paymentId: null,
+        });
+      }
       const hasPending = statuses.includes("pending");
       await db
         .update(refunds)
@@ -1525,7 +1552,7 @@ export async function createRefundForPolicy(input: {
     rows: [
       ["Refund", formatMoney(amountCents)],
       ["Policy", detail.policy.policyNumber],
-      ["Method", detail.payments.some((payment) => payment.provider === "flutterwave") ? "Flutterwave sandbox card" : "Simulated original payment"],
+      ["Method", refundProvider === "flutterwave" ? "Flutterwave sandbox card" : refundProvider === "flutterwave+demo" ? "Flutterwave sandbox + seeded demo payments" : "Simulated original payment"],
       ["Reference", refundId],
     ],
   });

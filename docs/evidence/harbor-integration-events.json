@@ -1,11 +1,11 @@
 {
-  "exportedAt": "2026-12-10T07:46:57.644Z",
+  "exportedAt": "2026-12-10T08:11:59.941Z",
   "environment": {
     "flutterwave": {
-      "mode": "simulated",
-      "label": "Simulated payments",
-      "detail": "FLUTTERWAVE_SECRET_KEY is not set. Payments use Harbor's built-in simulated checkout.",
-      "configured": false
+      "mode": "flutterwave",
+      "label": "Flutterwave sandbox",
+      "detail": "Flutterwave hosted checkout is running in test mode. No real money can move.",
+      "configured": true
     },
     "email": {
       "mode": "ethereal",

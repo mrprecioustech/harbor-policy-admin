@@ -1,0 +1,313 @@
+{
+  "exportedAt": "2026-12-10T08:11:26.740Z",
+  "environment": {
+    "flutterwave": {
+      "mode": "flutterwave",
+      "label": "Flutterwave sandbox",
+      "detail": "Flutterwave hosted checkout is running in test mode. No real money can move.",
+      "configured": true
+    },
+    "email": {
+      "mode": "ethereal",
+      "label": "Ethereal test SMTP",
+      "detail": "Email is sent to an Ethereal Email test SMTP inbox. No message reaches a real recipient; each send returns a preview URL.",
+      "configured": true
+    },
+    "payments": 1
+  },
+  "events": [
+    {
+      "id": "evt_de892d131e354b0e9d83e8a4",
+      "provider": "ethereal",
+      "eventType": "email.sent",
+      "direction": "outbound",
+      "status": "succeeded",
+      "externalId": "<14736108-4672-f200-aa31-1fa11ca56351@harbor.test>",
+      "summary": "Sent \"Refund issued for policy HRB-2026-1042\" to Ethereal test inbox",
+      "policyId": "pol_brightleaf",
+      "paymentId": null,
+      "createdAt": "2026-12-10T08:10:53.782Z",
+      "payload": {
+        "template": "refund",
+        "messageId": "<14736108-4672-f200-aa31-1fa11ca56351@harbor.test>",
+        "previewUrl": "https://ethereal.email/message/axpejGT9hBa0KHT5axpejUbJX06X6RUNAAAAAXg3od4Ep8pFVacWzWzQBAA",
+        "deliveredTo": "maria@brightleaf.test"
+      }
+    },
+    {
+      "id": "evt_96454ddfcb264bdbabf54cf6",
+      "provider": "demo",
+      "eventType": "refund.succeeded",
+      "direction": "outbound",
+      "status": "simulated",
+      "externalId": "demo_re_ref_5c26edcdd9364aaea1a3b9a0",
+      "summary": "Simulated portion of refund: $3,479.34",
+      "policyId": "pol_brightleaf",
+      "paymentId": null,
+      "createdAt": "2026-12-10T08:10:51.967Z",
+      "payload": {
+        "refundId": "ref_5c26edcdd9364aaea1a3b9a0",
+        "amountCents": 347934,
+        "portion": "seeded demo history"
+      }
+    },
+    {
+      "id": "evt_7e469a8941af4b89ad9617c0",
+      "provider": "flutterwave",
+      "eventType": "refund.simulated",
+      "direction": "outbound",
+      "status": "simulated",
+      "externalId": "demo_flw_ref_5c26edcdd9364aaea1a3b9a0",
+      "summary": "Flutterwave test wallet had insufficient balance; recorded a simulated refund fallback for 23.02 USD",
+      "policyId": "pol_brightleaf",
+      "paymentId": "pay_c03d5dd9d9f24e5c8868ca66",
+      "createdAt": "2026-12-10T08:10:51.568Z",
+      "payload": {
+        "fallbackId": "demo_flw_ref_5c26edcdd9364aaea1a3b9a0",
+        "amountCents": 2302,
+        "transactionId": "10665171",
+        "reason": "Some error occured: Insufficient Wallet Balance"
+      }
+    },
+    {
+      "id": "evt_6bf604558821487fad8f3764",
+      "provider": "ethereal",
+      "eventType": "email.sent",
+      "direction": "outbound",
+      "status": "succeeded",
+      "externalId": "<22138986-9141-c918-b59f-89be944ce0ba@harbor.test>",
+      "summary": "Sent \"Policy HRB-2026-1042 has been cancelled\" to Ethereal test inbox",
+      "policyId": "pol_brightleaf",
+      "paymentId": null,
+      "createdAt": "2026-12-10T08:00:38.781Z",
+      "payload": {
+        "template": "cancellation",
+        "messageId": "<22138986-9141-c918-b59f-89be944ce0ba@harbor.test>",
+        "previewUrl": "https://ethereal.email/message/axpcJWT9hBa0KDwiaxpcJkbJX06X6RN4AAAAAZ0vNMVLflZAZ.wCF.cI2pU",
+        "deliveredTo": "maria@brightleaf.test"
+      }
+    },
+    {
+      "id": "evt_00dcce60e15045cf810c7ef2",
+      "provider": "ethereal",
+      "eventType": "email.sent",
+      "direction": "outbound",
+      "status": "succeeded",
+      "externalId": "<c2a5a6ce-a5c6-7012-02e9-6535c78c64d9@harbor.test>",
+      "summary": "Sent \"Payment received for HRB-2026-1042\" to Ethereal test inbox",
+      "policyId": "pol_brightleaf",
+      "paymentId": null,
+      "createdAt": "2026-12-10T07:57:35.896Z",
+      "payload": {
+        "template": "payment_received",
+        "messageId": "<c2a5a6ce-a5c6-7012-02e9-6535c78c64d9@harbor.test>",
+        "previewUrl": "https://ethereal.email/message/axpbbmT9hBa0KCkIaxpbb6X872eNeB0WAAAAAdIZ7bBh9MYh96AIDSkwf.k",
+        "deliveredTo": "maria@brightleaf.test"
+      }
+    },
+    {
+      "id": "evt_547cfc965cd0454bbc3ac2f1",
+      "provider": "flutterwave",
+      "eventType": "payment.succeeded",
+      "direction": "outbound",
+      "status": "succeeded",
+      "externalId": "10665171",
+      "summary": "Payment of $23.02 succeeded via Flutterwave webhook charge.completed",
+      "policyId": "pol_brightleaf",
+      "paymentId": "pay_c03d5dd9d9f24e5c8868ca66",
+      "createdAt": "2026-12-10T07:57:33.824Z",
+      "payload": {
+        "paymentId": "pay_c03d5dd9d9f24e5c8868ca66",
+        "amountCents": 2302,
+        "source": "Flutterwave webhook charge.completed"
+      }
+    },
+    {
+      "id": "evt_20dabdb000e04b2cb181de18",
+      "provider": "flutterwave",
+      "eventType": "charge.completed",
+      "direction": "inbound",
+      "status": "received",
+      "externalId": "10665171",
+      "summary": "Flutterwave webhook charge.completed · pay_c03d5dd9d9f24e5c8868ca66",
+      "policyId": "pol_brightleaf",
+      "paymentId": "pay_c03d5dd9d9f24e5c8868ca66",
+      "createdAt": "2026-12-10T07:57:33.055Z",
+      "payload": {
+        "event": "charge.completed",
+        "txRef": "pay_c03d5dd9d9f24e5c8868ca66",
+        "flwRef": "FLW-MOCK-77e222627420239d2230d4c0380d1a8c",
+        "status": "successful",
+        "amount": 23.02,
+        "currency": "USD",
+        "paymentId": null
+      }
+    },
+    {
+      "id": "evt_93d5a1148d314ae58fd79acc",
+      "provider": "flutterwave",
+      "eventType": "payment.initialized",
+      "direction": "outbound",
+      "status": "succeeded",
+      "externalId": "pay_c03d5dd9d9f24e5c8868ca66",
+      "summary": "Initialized Flutterwave test payment for General liability premium — HRB-2026-1042",
+      "policyId": "pol_brightleaf",
+      "paymentId": "pay_c03d5dd9d9f24e5c8868ca66",
+      "createdAt": "2026-12-10T07:55:34.116Z",
+      "payload": {
+        "txRef": "pay_c03d5dd9d9f24e5c8868ca66",
+        "amountCents": 2302,
+        "currency": "USD"
+      }
+    },
+    {
+      "id": "evt_seed_resend_correct",
+      "provider": "demo",
+      "eventType": "email.simulated",
+      "direction": "outbound",
+      "status": "simulated",
+      "externalId": "eml_bright_correct",
+      "summary": "Seeded correction email for maria@brightleaf.test",
+      "policyId": "pol_brightleaf",
+      "paymentId": null,
+      "createdAt": "2026-12-08T09:41:00.000Z",
+      "payload": {
+        "seeded": true,
+        "template": "correction"
+      }
+    },
+    {
+      "id": "evt_seed_demo_cyber",
+      "provider": "demo",
+      "eventType": "payment.succeeded",
+      "direction": "outbound",
+      "status": "simulated",
+      "externalId": "demo_pi_bf_cyber",
+      "summary": "Seeded payment $844.93 for HRB-2026-1042",
+      "policyId": "pol_brightleaf",
+      "paymentId": "pay_bright_cyber",
+      "createdAt": "2026-11-17T14:27:00.000Z",
+      "payload": {
+        "seeded": true,
+        "policyNumber": "HRB-2026-1042"
+      }
+    },
+    {
+      "id": "evt_seed_demo_base",
+      "provider": "demo",
+      "eventType": "payment.succeeded",
+      "direction": "outbound",
+      "status": "simulated",
+      "externalId": "demo_pi_bf_base",
+      "summary": "Seeded payment $4,830.00 for HRB-2026-1042",
+      "policyId": "pol_brightleaf",
+      "paymentId": "pay_bright_base",
+      "createdAt": "2026-08-01T16:04:00.000Z",
+      "payload": {
+        "seeded": true,
+        "policyNumber": "HRB-2026-1042"
+      }
+    }
+  ],
+  "emails": [
+    {
+      "id": "eml_2c379a74d5a64bccb7f8ad5f",
+      "to": "maria@brightleaf.test",
+      "subject": "Refund issued for policy HRB-2026-1042",
+      "template": "refund",
+      "status": "sent",
+      "provider": "ethereal",
+      "providerRef": "https://ethereal.email/message/axpejGT9hBa0KHT5axpejUbJX06X6RUNAAAAAXg3od4Ep8pFVacWzWzQBAA",
+      "sentAt": "2026-12-10T08:10:53.876Z",
+      "error": null
+    },
+    {
+      "id": "eml_8c83c682f3e7415d9074cc8f",
+      "to": "maria@brightleaf.test",
+      "subject": "Policy HRB-2026-1042 has been cancelled",
+      "template": "cancellation",
+      "status": "sent",
+      "provider": "ethereal",
+      "providerRef": "https://ethereal.email/message/axpcJWT9hBa0KDwiaxpcJkbJX06X6RN4AAAAAZ0vNMVLflZAZ.wCF.cI2pU",
+      "sentAt": "2026-12-10T08:00:39.098Z",
+      "error": null
+    },
+    {
+      "id": "eml_5dbbdd9e2f3c46c1b3c2ad3a",
+      "to": "maria@brightleaf.test",
+      "subject": "Payment received for HRB-2026-1042",
+      "template": "payment_received",
+      "status": "sent",
+      "provider": "ethereal",
+      "providerRef": "https://ethereal.email/message/axpbbmT9hBa0KCkIaxpbb6X872eNeB0WAAAAAdIZ7bBh9MYh96AIDSkwf.k",
+      "sentAt": "2026-12-10T07:57:36.021Z",
+      "error": null
+    },
+    {
+      "id": "eml_bright_correct",
+      "to": "maria@brightleaf.test",
+      "subject": "A correction was made to your cyber liability coverage",
+      "template": "correction",
+      "status": "simulated",
+      "provider": "demo",
+      "providerRef": null,
+      "sentAt": "2026-12-08T09:41:00.000Z",
+      "error": null
+    },
+    {
+      "id": "eml_redwood_request",
+      "to": "dana@redwoodlandscape.test",
+      "subject": "Payment due for policy HRB-2026-1051",
+      "template": "payment_request",
+      "status": "simulated",
+      "provider": "demo",
+      "providerRef": null,
+      "sentAt": "2026-12-06T21:16:00.000Z",
+      "error": null
+    },
+    {
+      "id": "eml_bright_cyber",
+      "to": "maria@brightleaf.test",
+      "subject": "Cyber liability coverage added to HRB-2026-1042",
+      "template": "endorsement_added",
+      "status": "simulated",
+      "provider": "demo",
+      "providerRef": null,
+      "sentAt": "2026-11-17T14:28:00.000Z",
+      "error": null
+    },
+    {
+      "id": "eml_atlas_cancel",
+      "to": "priya@atlasmetalworks.test",
+      "subject": "Policy HRB-2025-0987 cancelled — refund issued",
+      "template": "cancellation_refund",
+      "status": "simulated",
+      "provider": "demo",
+      "providerRef": null,
+      "sentAt": "2026-11-03T15:11:00.000Z",
+      "error": null
+    },
+    {
+      "id": "eml_bright_issue",
+      "to": "maria@brightleaf.test",
+      "subject": "Your general liability policy is active",
+      "template": "policy_issued",
+      "status": "simulated",
+      "provider": "demo",
+      "providerRef": null,
+      "sentAt": "2026-08-01T16:06:00.000Z",
+      "error": null
+    },
+    {
+      "id": "eml_juniper_issue",
+      "to": "noah@juniperdesign.test",
+      "subject": "Your general liability policy is active",
+      "template": "policy_issued",
+      "status": "simulated",
+      "provider": "demo",
+      "providerRef": null,
+      "sentAt": "2026-03-01T17:09:00.000Z",
+      "error": null
+    }
+  ]
+}

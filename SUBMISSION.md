@@ -46,10 +46,10 @@ The broker can also use **Customer view** on any policy to see the exact portal 
 ## 5. Sandbox evidence
 
 - In-app: **Broker → Integrations → Provider event log** and **Export event log**.
-- Exported JSON: `docs/evidence/harbor-integration-events.json` (generated from the deployed app).
+- Exported JSON: `docs/evidence/harbor-integration-events.json` (clean seeded snapshot) and `docs/evidence/flutterwave-live-events.json` (live payment/webhook/cancellation/refund run).
 - Live email evidence: `docs/evidence/screenshots/08-ethereal-inbox.png` and the Ethereal preview link stored on the email row.
 - Screenshots: `docs/evidence/screenshots/`.
-- Flutterwave sandbox: transaction and refund IDs visible in the app and the Flutterwave Dashboard → Transactions/Refunds in Test Mode.
+- Flutterwave sandbox: live $23.02 test payment, `charge.completed` webhook, cancellation preview, and refund record in `screenshots/09`–`11`. The test wallet had no balance, so the refund fallback is explicitly labeled simulated; this is documented in `docs/INTEGRATIONS.md`.
 - Email: message rows and provider IDs visible in the app; Ethereal previews or Resend dashboard show the sent messages.
 
 ## Final check

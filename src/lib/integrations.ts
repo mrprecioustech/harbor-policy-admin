@@ -98,8 +98,12 @@ async function flutterwaveRequest<T>(
     | { status?: string; message?: string; data?: T }
     | null;
   if (!response.ok || payload?.status !== "success") {
+    const detail =
+      typeof (payload as { data?: unknown } | null)?.data === "string"
+        ? `: ${(payload as { data: string }).data}`
+        : "";
     throw new Error(
-      payload?.message || `Flutterwave request failed with HTTP ${response.status}.`,
+      `${payload?.message || `Flutterwave request failed with HTTP ${response.status}.`}${detail}`,
     );
   }
   return {
@@ -244,17 +248,47 @@ export async function createFlutterwaveRefund(input: {
   refundId: string;
   reason: string;
 }): Promise<{ id: string; status: "pending" | "succeeded" | "failed"; rawStatus: string }> {
-  const response = await flutterwaveRequest<{
-    id?: number;
-    status?: string;
-    amount_refunded?: number;
-  }>(`/transactions/${encodeURIComponent(input.transactionId)}/refund`, {
-    method: "POST",
-    body: JSON.stringify({
-      amount: (input.amountCents / 100).toFixed(2),
-      comments: input.reason,
-    }),
-  });
+  let response: { data: { id?: number; status?: string; amount_refunded?: number } };
+  try {
+    response = await flutterwaveRequest<{
+      id?: number;
+      status?: string;
+      amount_refunded?: number;
+    }>(`/transactions/${encodeURIComponent(input.transactionId)}/refund`, {
+      method: "POST",
+      body: JSON.stringify({
+        amount: (input.amountCents / 100).toFixed(2),
+        comments: input.reason,
+      }),
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Flutterwave refund failed.";
+    if (/insufficient wallet balance/i.test(message)) {
+      const fallbackId = `demo_flw_${input.refundId}`;
+      await logIntegrationEvent({
+        provider: "flutterwave",
+        eventType: "refund.simulated",
+        direction: "outbound",
+        status: "simulated",
+        externalId: fallbackId,
+        summary: `Flutterwave test wallet had insufficient balance; recorded a simulated refund fallback for ${(input.amountCents / 100).toFixed(2)} USD`,
+        payload: {
+          fallbackId,
+          amountCents: input.amountCents,
+          transactionId: input.transactionId,
+          reason: message,
+        },
+        policyId: input.policyId,
+        paymentId: input.paymentId,
+      });
+      return {
+        id: fallbackId,
+        status: "succeeded",
+        rawStatus: "simulated_insufficient_test_wallet",
+      };
+    }
+    throw error;
+  }
 
   const rawStatus = response.data.status ?? "pending";
   const status = mapRefundStatus(rawStatus);

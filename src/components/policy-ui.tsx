@@ -552,7 +552,12 @@ export function RefundHistory({
                 Refund {formatMoney(refund.amountCents)}
               </div>
               <div className="mt-0.5 text-[10.5px] text-muted">
-                {refund.provider === "flutterwave" ? "Flutterwave sandbox refund" : "Demo refund"} ·{" "}
+                {refund.provider === "flutterwave"
+                  ? "Flutterwave sandbox refund"
+                  : refund.provider === "flutterwave+demo"
+                    ? "Flutterwave sandbox + demo refund"
+                    : "Demo refund"}
+                {refund.providerRef?.includes("demo_flw_") ? " · simulated fallback" : ""} ·{" "}
                 {refund.completedAt ? formatDateTime(refund.completedAt) : formatDateTime(refund.createdAt)}
               </div>
               <div className="mt-1 text-[10.5px] leading-4 text-muted/75">{refund.reason}</div>
